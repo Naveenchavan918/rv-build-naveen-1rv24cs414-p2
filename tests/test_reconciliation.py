@@ -86,3 +86,8 @@ def test_project_csv_integration():
     assert res.summary["deduplicated_rows"] == 1
     assert res.summary["valid_collection_rows"] == 25
     assert res.summary["total_anomalies"] > 0
+
+    sf3007 = res.shipment_reconciliation[res.shipment_reconciliation["shipment_id"] == "SF3007"].iloc[0]
+    assert sf3007["collected_amount"] == 799.0
+    assert sf3007["variance"] == 0.0
+    assert sf3007["status"] == "INVALID_COLLECTION"

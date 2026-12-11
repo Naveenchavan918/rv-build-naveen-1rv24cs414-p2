@@ -88,6 +88,7 @@ def reconcile(
 
     # Assumption 3: Negative collection amounts excluded from valid totals and flagged.
     invalid_neg_mask = col_dedup["amount_num"].isna() | (col_dedup["amount_num"] < 0)
+    invalid_shipments = set(col_dedup.loc[invalid_neg_mask, "shipment_id"]) - {""}
     for _, row in col_dedup[invalid_neg_mask].iterrows():
         anomalies.append(
             {
@@ -214,6 +215,11 @@ def reconcile(
                     }
                 )
 
+            if abs(variance) <= 1e-9:
+                status = "INVALID_COLLECTION" if sid in invalid_shipments else "MATCHED"
+            else:
+                status = "OVER_COLLECTION" if variance > 0 else "SHORT_COLLECTION"
+
             shipment_rows.append(
                 {
                     "shipment_id": sid,
@@ -223,7 +229,7 @@ def reconcile(
                     "collected_amount": col_amt,
                     "variance": variance,
                     "collection_count": col_count,
-                    "status": "MATCHED" if abs(variance) <= 1e-9 else ("OVER_COLLECTION" if variance > 0 else "SHORT_COLLECTION"),
+                    "status": status,
                 }
             )
         else:
